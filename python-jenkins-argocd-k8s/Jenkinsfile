@@ -27,17 +27,16 @@ pipeline {
             }
         }
 
-        stage('Push the artifacts'){
-           steps{
-                script{
+        stage('Push the artifacts') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     sh '''
-                    echo 'Push to Repo'
+                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
                     docker push shekar2812/cicd-e2e:${BUILD_NUMBER}
                     '''
                 }
             }
-        }
-        
+        }      
         stage('Checkout K8S manifest SCM'){
             steps {
                 git credentialsId: 'github-shekar-10', 
@@ -45,7 +44,6 @@ pipeline {
                 branch: 'main'
             }
         }
-        
         stage('Update K8S manifest & push to Repo'){
             steps {
                 script{

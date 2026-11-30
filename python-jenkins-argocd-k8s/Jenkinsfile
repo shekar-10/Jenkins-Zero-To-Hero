@@ -21,7 +21,7 @@ pipeline {
                 script{
                     sh '''
                     echo 'Buid Docker Image'
-                    docker build -t shekar/cicd-e2e:${BUILD_NUMBER} python-jenkins-argocd-k8s
+                    docker build -t shekar2812/cicd-e2e:${BUILD_NUMBER} python-jenkins-argocd-k8s
                     '''
                 }
             }
@@ -32,7 +32,7 @@ pipeline {
                 script{
                     sh '''
                     echo 'Push to Repo'
-                    docker push shekar/cicd-e2e:${BUILD_NUMBER}
+                    docker push shekar2812/cicd-e2e:${BUILD_NUMBER}
                     '''
                 }
             }
@@ -49,7 +49,7 @@ pipeline {
         stage('Update K8S manifest & push to Repo'){
             steps {
                 script{
-                    withCredentials([usernamePassword(credentialsId: 'github-shekar-10', passwordVariable: 'GIT_PASSWORD', usernameVariable: 'GIT_USERNAME')]) {
+                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                         sh '''
                         cat python-jenkins-argocd-k8s/deploy/deploy.yaml
                         sed -i "s/32/${BUILD_NUMBER}/g" python-jenkins-argocd-k8s/deploy/deploy.yaml
@@ -65,3 +65,4 @@ pipeline {
         }
     }
 }
+

@@ -19,3 +19,4 @@ spec:
         image: shekar2812/todo-app:v1
         ports:
         - containerPort: 8000
+

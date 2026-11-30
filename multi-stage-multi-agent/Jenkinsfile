@@ -1,21 +1,76 @@
 pipeline {
-  agent none
-  stages {
-    stage('Back-end') {
-      agent {
-        docker { image 'maven:3.8.1-adoptopenjdk-11' }
-      }
-      steps {
-        sh 'mvn --version'
-      }
+    agent none
+
+    environment {
+        DOCKER_USER    = 'shekar2812'
+        BACKEND_IMAGE  = "${DOCKER_USER}/app-backend:${BUILD_NUMBER}"
+        FRONTEND_IMAGE = "${DOCKER_USER}/app-frontend:${BUILD_NUMBER}"
     }
-    stage('Front-end') {
-      agent {
-        docker { image 'node:16-alpine' }
-      }
-      steps {
-        sh 'node --version'
-      }
+
+    stages {
+        stage('Build Back-end') {
+            agent {
+                docker { image 'maven:3.8.1-adoptopenjdk-11' }
+            }
+            steps {
+                dir('backend') {
+                    sh 'mvn clean package -DskipTests'
+                }
+                // Save the compiled JAR so the Docker stage can access it
+                stash name: 'backend-artifact', includes: 'backend/target/*.jar, backend/Dockerfile'
+            }
+        }
+
+        stage('Build Front-end') {
+            agent {
+                docker { image 'node:16-alpine' }
+            }
+            steps {
+                dir('frontend') {
+                    sh 'npm install'
+                    sh 'npm run build'
+                }
+                // Save the static build folder so the Docker stage can access it
+                stash name: 'frontend-artifact', includes: 'frontend/build/**, frontend/Dockerfile'
+            }
+        }
+
+        stage('Build & Push Images') {
+            agent any
+            steps {
+                unstash 'backend-artifact'
+                unstash 'frontend-artifact'
+
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'USER',
+                    passwordVariable: 'PASS'
+                )]) {
+                    sh '''
+                        echo "$PASS" | docker login -u "$USER" --password-stdin
+
+                        docker build -t $BACKEND_IMAGE ./backend
+                        docker push $BACKEND_IMAGE
+
+                        docker build -t $FRONTEND_IMAGE ./frontend
+                        docker push $FRONTEND_IMAGE
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            agent any
+            steps {
+                // Option A: Deploy to Kubernetes
+                sh '''
+                    kubectl set image deployment/backend backend=$BACKEND_IMAGE
+                    kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE
+                '''
+
+                // Option B: Deploy on a single server with Docker Compose (uncomment to use)
+                // sh 'docker compose pull && docker compose up -d'
+            }
+        }
     }
-  }
 }

@@ -11,6 +11,8 @@ pipeline {
                 git credentialsId: 'github-shekar-10',
                     url: 'https://github.com/shekar-10/Jenkins-Zero-To-Hero.git',
                     branch: 'main'
+                    poll: false,
+                    changelog: false
             }
         }
 
@@ -41,6 +43,8 @@ pipeline {
                 git credentialsId: 'github-shekar-10',
                     url: 'https://github.com/shekar-10/Jenkins-Zero-To-Hero.git',
                     branch: 'main'
+                    poll: false,
+                    changelog: false
             }
         }
 

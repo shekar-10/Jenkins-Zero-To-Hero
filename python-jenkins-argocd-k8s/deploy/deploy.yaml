@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
       - name: todo
-        image: shekar2812/cicd-e2e:20
+        image: shekar2812/cicd-e2e:21
         ports:
         - containerPort: 8000
 
